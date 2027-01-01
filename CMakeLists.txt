@@ -44,3 +44,23 @@ robolink_target(mock_mcu_sim)
 add_executable(gateway_daemon src/app/gateway_daemon.cpp)
 target_link_libraries(gateway_daemon PRIVATE gateway_service)
 robolink_target(gateway_daemon)
+
+# 固定官方 Linux x86_64 发布包和校验值，避免下载损坏或同名包被替换。
+# 旧版 CMake 尚不支持解压时间选项，保留原项目的最低版本兼容性。
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.24)
+    set(foxglove_timestamp DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+endif()
+FetchContent_Declare(foxglove_sdk
+    ${foxglove_timestamp}
+    URL "https://github.com/foxglove/foxglove-sdk/releases/download/sdk%2Fv0.35.0/foxglove-v0.35.0-cpp-x86_64-unknown-linux-gnu.zip"
+    URL_HASH SHA256=3c2cfbbf88c5d0ba5a59ed42710f3dda3800baafd5e5801875e4fe77abf2f54a)
+FetchContent_MakeAvailable(foxglove_sdk)
+# 包内 lib/cmake 提供导入函数，只编译 C++ 包装层，板端无需安装 Rust 或 ROS。
+find_package(foxglove-sdk CONFIG REQUIRED HINTS "${foxglove_sdk_SOURCE_DIR}" NO_DEFAULT_PATH)
+foxglove_sdk_add_cpp_library(foxglove_cpp TYPE STATIC)
+
+# 黑匣子独立消费共享内存，磁盘或网络出错时不影响网关的串口控制循环。
+add_subdirectory(src/blackbox_telemetry)
+add_executable(blackbox_recorder src/app/blackbox_recorder.cpp)
+target_link_libraries(blackbox_recorder PRIVATE blackbox_telemetry)
+robolink_target(blackbox_recorder)
