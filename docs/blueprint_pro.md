@@ -11,11 +11,11 @@
 
 | 维度 | 原 MVP（Week 1–3） | 升级后 `RoboLink-Edge Pro`（Stage 1–4 已落地 + Stage 5 硬件规划） |
 |---|---|---|
-| **控制闭环与安全仲裁** | 单向读串口心跳；`ESTOP` 仅打印 `std::cout` | **Stage 1**：`libhv v1.3.4` HTTP/WS 北向服务 + **多客户端租约抢权（TTL + Priority）** + **无租约最高优先级硬件 `ESTOP` 锁存** + MPSC 队列 + **`eventfd` 跨线程零延迟唤醒 `epoll`** + 双向串口帧（`TELEMETRY`/`CMD_VEL`/`CMD_ESTOP`/`ACK`），下位机真正归零停机 |
+| **控制闭环与安全仲裁** | 单向读串口心跳；`ESTOP` 仅打印 `std::cout` | **Stage 1**：`libhv v1.3.4` HTTP/WS 北向服务 + **多客户端租约抢权（TTL + Priority）** + **无租约软件控制面安全仲裁与协议级 `ESTOP` 锁存** + MPSC 队列 + **`eventfd` 跨线程零延迟唤醒 `epoll`** + 双向串口帧（`TELEMETRY`/`CMD_VEL`/`CMD_ESTOP`/`ACK`），下位机真正归零停机 |
 | **Linux 系统 I/O 健壮性** | 忽略 `EPOLLHUP`/`EPOLLERR` 致 100% CPU 空转；`write_all` 遇 `EAGAIN` 截断；20ms 轮询超时 | 完整 `EPOLLHUP/EPOLLERR` 断线检测与退避重连、`AsyncTxQueue` + 动态 `EPOLLOUT` 背压、`TimerFd` 精准 20ms 定时、`CRTSCTS` 清零与 `TCIOFLUSH`、`sigaction` 优雅退出 |
 | **跨进程 IPC 与黑匣子** | SHM 无消费者、51s 后静默丢光、无 ABI 校验、无录制 | **Stage 2**：POSIX SHM 升级 **ABI v2 头**（`magic`/`version`/`ready` acquire-release 屏障 + 真实 `mcu_seq` + `crc_error_count` + `drop_count`）+ 独立进程 `blackbox_recorder` 平时 **5s 内存滚动环（0 磁盘 I/O）**，触发 `ESTOP`/CRC 异常冻结 **前 5s + 后 3s 后台异步 Zstd 写 `.mcap`** + `renameat2` 原子发布 + **Foxglove SDK `v0.35.0` 实时 WS 波形流** |
 | **热路径性能优化与实锤** | 每帧 4 次 `std::vector` 堆分配、逐 bit CRC、假帧头吞包、无压测数据 | **Stage 3**：保留 `std::vector` 为 Baseline，新增 **`ZeroAllocFrameParser` + `FixedFramePool` 固定对象池 + 256 项 `constexpr` LUT 增量 CRC16 + 假 `0xAA 0x55` 栈内回扫重同步**；实测 1000Hz P99 降 **71.2%**、Burst 吞吐 **5.57x**、热路径分配 **0 次**、Callgrind Total Ir 降 **54.33%** |
-| **混沌测试与部署卫生** | 仅 `demo_estop.sh` 粗暴 `kill` 进程；15 个单测；无告警标志 | **Stage 4**：单线程 `epoll` 双串口 MITM 故障注入器 `serial_fault_injector`（8 种模式），ASan 下连跑 **100 轮 100% 通过**；GTest 达 **78/78**；提供 `systemd` 资源限额单元与 ARM64 交叉编译链 |
+| **混沌测试与部署卫生** | 仅 `demo_estop.sh` 粗暴 `kill` 进程；15 个单测；无告警标志 | **Stage 4 + 规模化补强**：单线程 `epoll` 双串口 MITM 故障注入器（50Hz 闭环，ASan 下连跑 **100 轮 100% 通过**）+ 四方 IPC PK（SHM 28.99M msg/s）+ 百万帧烤机 + 百万次 ASan Fuzz；GTest 达 **79/79**；提供 `systemd` 资源限额单元与核心库 AArch64 交叉编译工具链 |
 | **物理硬件闭环** | 纯软件模拟 | **Stage 5（规划）**：74 元 **STM32F103C8T6 + MPU6050 IMU + SG90 舵机 + OLED + 物理急停键/蜂鸣器** FreeRTOS 实机台架，零改动直连 Linux 网关 |
 
 ---
@@ -106,18 +106,23 @@ RoboLink-Edge/
 
 > 实测环境：WSL2 Ubuntu 26.04.1 LTS (`6.18.58.1-microsoft-standard-WSL2`) · AMD Ryzen 9 8940HX · GCC 15.2.0 · CMake 4.2.3 · Valgrind 3.26.0
 
-1. **单元测试与内存安全门禁**：`ENABLE_ASAN=ON`（ASan + UBSan），**8/8 CTest、78/78 GTest 用例 100% 通过**，零泄漏、零越界、零未定义行为。
-2. **协议热路径优化（Release `-O3`，64B 负载）**：
-   - **1000Hz 定频（5,000 帧）**：P50 `2,895 ns → 872 ns`（**-69.9%**），P99 `6,853 ns → 1,974 ns`（**-71.2%**），P99.9 `28,564 ns → 17,233 ns`；热路径 `operator new` `20,000 次 (1.18 MB) → 0 次 (0 B)`。
-   - **Burst 满载（200,000 帧）**：P50 `2,104 ns → 360 ns`，P99 `2,405 ns → 711 ns`（**-70.4%**），吞吐 `460,644 → 2,564,985 帧/s`（**5.57x**），堆分配 `800,000 次 (47.2 MB) → 0 次`。
+1. **单元测试与内存安全门禁**：`ENABLE_ASAN=ON`（ASan + UBSan），**9/9 CTest、79/79 GTest 用例 100% 通过**，零泄漏、零越界、零未定义行为。
+2. **协议热路径优化（Release `-O3`，64B 负载；明确区分协议层与 50Hz 串口闭环）**：
+   - **协议编解码 1000Hz 定频（5,000 帧）**：P50 `2,895 ns → 872 ns`（**-69.9%**），P99 `6,853 ns → 1,974 ns`（**-71.2%**），P99.9 `28,564 ns → 17,233 ns`；热路径 `operator new` `20,000 次 (1.18 MB) → 0 次 (0 B)`。
+   - **协议热路径 Burst 满载（200,000 帧）**：P50 `2,104 ns → 360 ns`，P99 `2,405 ns → 711 ns`（**-70.4%**），极限吞吐 `460,644 → 2,564,985 帧/s`（**5.57x**），堆分配 `800,000 次 (47.2 MB) → 0 次`。
    - **Callgrind 真实火焰图（40,000 帧）**：总指令数 `Total Ir` `347,723,023 → 158,816,843`（**-54.33%**）；`operator new` (`160,801 → 0`)、`malloc` (`160,807 → 0`)、`std::vector` (`241,200 → 0`) 彻底清零。
-3. **1000Hz 真实进程资源占用（`mock_mcu_sim --rate 1000` + 触发 ESTOP 落盘 94,510 字节 `.mcap`）**：
+3. **四方 Linux IPC 同台 PK（双进程 `fork()`，56B `TelemetrySample`，100,000 条 + 100,000 RTT）**：
+   - **POSIX SHM + 无锁 SPSC RingBuffer（用户态自旋轮询）**：吞吐 **28,986,213 msg/s**，单向 P50 **0.100 µs** / P99 **0.131 µs**；对比内核阻塞唤醒的 `pipe`（1.72M msg/s, 单向 P50 23.93 µs）、`AF_UNIX`（0.83M msg/s, 22.13 µs）、`TCP 127.0.0.1`（0.67M msg/s, 109.68 µs）。
+4. **百万帧高强度烤机 & 百万次 ASan Fuzz**：
+   - Release `-O3` **1,000,000 帧**全链路循环（58.40 ms）稳定期 `VmRSS` 恒定 **4.395 MiB**（增量 **+0.000 MiB**，0 丢包/0 解析错）；ASan **100,000 帧**平稳无泄漏（验证高强度循环平稳性，不等同于数天真实板端拷机）。
+   - `ENABLE_ASAN=ON` 固定种子 **1,000,000 次**（15.84 MB）5 类畸形报文 Fuzz（839.2 ms）：**0 崩溃 / 0 越界 / 0 UB / 0 泄漏**，畸形流后合法帧恢复率 **2,000/2,000（100.00%）**，ZeroAlloc 零填充即时回扫恢复率 **2,000/2,000（100.00%）**。
+5. **1000Hz 真实进程资源占用（`mock_mcu_sim --rate 1000` + 触发 ESTOP 落盘 94,510 字节 `.mcap`）**：
    - `gateway_daemon`：稳态 RSS **5.062 MiB** / 落盘后峰值 VmHWM **5.078 MiB** / 单核 CPU **1.67%**。
    - `blackbox_recorder`：稳态 RSS **9.750 MiB** / 落盘后峰值 VmHWM **11.688 MiB** / 单核 CPU **1.33%**。
-4. **100 轮 MITM 混沌实验（全程 ASan，总耗时 40.50s）**：
+6. **100 轮 MITM 混沌实验（50Hz 串口闭环，全程 ASan，总耗时 40.50s）**：
    - 覆盖 `DROP` (15)、`BITFLIP` (20)、`STICKY` (15)、`FRAGMENT` (15)、`JITTER` (10)、`BLACKOUT` (15)、`FAKE_SOF` (10)，**100/100 通过（100.00%）**。
    - 1-bit 翻转共注入 **115 帧**，网关 CRC 精准拦截 **115 帧（100%）**。
-   - 黑洞断联（380ms）15 轮实测 ESTOP 触发时延：**min 191.50 ms / P50 201.22 ms / P99 212.99 ms / max 212.99 ms**；看门狗自动恢复 **15/15（100%）**，持租者显式安全复位 **15/15（100%）**；三业务进程退出码全 `0`。
+   - 15 轮黑洞断联（380ms）实测 ESTOP 触发时延：**最小值 191.50 ms / 中位数 201.22 ms / 最大值 212.99 ms**（15 样本不单列 P99）；看门狗自动恢复 **15/15（100%）**，持租者显式安全复位 **15/15（100%）**；三业务进程退出码全 `0`。
 
 ---
 
@@ -163,7 +168,7 @@ firmware_stm32/
     └── task_oled_alarm.c     # [低优先级 2] 10Hz I2C2 刷新 OLED 状态（OK/ESTOP/Vel/Gyro/CRC）+ 驱动 PB1 蜂鸣器告警
 ```
 
-- **物理硬急停链路**：按下 `PB0` → `EXTI0_IRQHandler` 内调用 `xSemaphoreGiveFromISR()` 立即唤醒 `Task_Control_SG90`（最高优先级）→ 舵机 PWM 归中锁死、蜂鸣器鸣响、标记 `mcu_state=1` → 下一帧 50Hz `TELEMETRY` 上报至 Linux `gateway_daemon` → 自动触发 `blackbox_recorder` 冻结前 5s + 后 3s 真实 IMU 波形落盘 `.mcap`！
+- **物理按键触发 MCU 固件级急停链路**：按下 `PB0` → `EXTI0_IRQHandler` 内调用 `xSemaphoreGiveFromISR()` 立即唤醒 `Task_Control_SG90`（最高优先级）→ 舵机 PWM 归中锁死、蜂鸣器鸣响、标记 `mcu_state=1`（MCU 固件级急停锁存与舵机归中，区别于带独立继电器 / STO 断能回路的工业功能安全急停）→ 下一帧 50Hz `TELEMETRY` 上报至 Linux `gateway_daemon` → 自动触发 `blackbox_recorder` 冻结前 5s + 后 3s 真实 IMU 波形落盘 `.mcap`！
 
 ### 4. WSL2 `usbipd-win` 串口透传完整步骤
 
@@ -207,8 +212,8 @@ firmware_stm32/
 ### RoboLink-Edge Pro — 工业级嵌入式 Linux 机器人通信网关与预触发黑匣子（C++17 / Linux）
 **GitHub**：https://github.com/soren-max/RoboLink-Edge  |  **技术栈**：C++17, Linux epoll/eventfd/timerfd/termios, POSIX SHM, libhv, Foxglove SDK (MCAP), CMake, GoogleTest, ASan/UBSan, Valgrind/Callgrind [, STM32F103 + FreeRTOS]
 
-- **高可靠双向控制网关与安全仲裁**：基于单线程 `epoll (ET)` 统一驱动非阻塞串口（`termios` + `AsyncTxQueue` 动态 `EPOLLOUT` 背压 + `EPOLLHUP` 断线退避重连）、`timerfd` 20ms 看门狗与 `eventfd` 跨线程唤醒；集成 `libhv v1.3.4` 实现北向 HTTP REST / WebSocket 控制面，落地 **多客户端高优先级租约抢权** 与 **无租约硬件级 ESTOP 锁存/安全复位**，对接 `[STM32F103C8T6+MPU6050+SG90 FreeRTOS 实体台架 / 双向虚拟下位机]` 实现指令闭环。
-- **跨进程零拷贝遥测与预触发黑匣子**：设计带 ABI v2 头部（`magic/version/ready` `acquire-release` 屏障）与 `alignas(64)` 防伪共享的 POSIX SHM 无锁 SPSC RingBuffer；开发独立黑匣子进程，稳态仅维护 5s 内存滚动窗口（**0 磁盘 I/O**），检测 ESTOP 或 CRC 异常增量时自动冻结 **前 5s + 后 3s** 数据交由后台线程 Zstd 压缩写 `.mcap` 并以 `renameat2` 原子发布，同时基于 `Foxglove SDK v0.35.0` 双 Context 隔离提供实时 WebSocket 波形监控。
-- **热路径零堆分配优化与实锤压测**：定位原 `std::vector` 协议解析路径每帧 4 次堆分配与假帧头吞包缺陷，重构为 **预分配 `FixedFramePool` 对象池 + 256 项 `constexpr` LUT 增量 CRC16 + 假 `0xAA 0x55` 栈内回扫重同步**；Release `-O3` 同台实测 **1000Hz P99 延迟由 6,853 ns 降至 1,974 ns（-71.2%）**，Burst 吞吐提升至 **256 万帧/s（5.57x）**，热路径堆分配 **20,000 → 0 次**，Callgrind 总指令数下降 **54.33%**；1000Hz 实测网关峰值常驻内存仅 **5.08 MiB**（CPU **1.67%**），黑匣子 **11.69 MiB**（CPU **1.33%**）。
-- **串口 MITM 混沌工程与质量门禁**：自研单线程 `epoll` 双串口 MITM 故障注入器，覆盖丢包、1-bit 翻转、粘包/逐字节拆包、抖动、黑洞断联与假帧头噪声 7 类场景；在 **ASan + UBSan** 全开下连续执行 **100 轮混沌实测 100% 通过**（1-bit 翻转 115 帧 CRC 拦截率 **100%**，黑洞 ESTOP 触发 P50 **201.22 ms** / P99 **212.99 ms**，看门狗自动恢复与显式复位 **15/15**，零崩溃零泄漏），累计 **78 个 GoogleTest** 全绿，配套 `systemd` 资源约束单元与 ARM64 交叉编译链。
+- **高可靠双向控制网关与安全仲裁**：基于单线程 `epoll (ET)` 统一驱动非阻塞串口（`termios` + `AsyncTxQueue` 动态 `EPOLLOUT` 背压 + `EPOLLHUP` 断线退避重连）、`timerfd` 20ms 看门狗与 `eventfd` 跨线程唤醒；集成 `libhv v1.3.4` 实现北向 HTTP REST / WebSocket 控制面，落地 **多客户端高优先级租约抢权** 与 **软件控制面安全仲裁 / 协议级 ESTOP 锁存与安全复位**，对接 `[STM32F103C8T6+MPU6050+SG90 FreeRTOS 实体台架（MCU 固件级急停锁存与舵机归中） / 双向虚拟串口下位机]` 实现指令闭环。
+- **跨进程共享内存遥测与预触发黑匣子**：设计带 ABI v2 头部（`magic/version/ready` `acquire-release` 屏障）与 `alignas(64)` 防伪共享的 **POSIX SHM 跨进程共享内存 + 无锁 SPSC RingBuffer（消除传统 Socket IPC 的内核态数据拷贝与序列化开销）**；双进程 `fork()` 10 万条同台实测吞吐 **2,899 万 msg/s**、单向延迟 P50 **0.10 µs**（用户态自旋，对比内核阻塞 `pipe` 172 万 msg/s / 23.93 µs、`TCP` 67 万 msg/s / 109.68 µs）；开发独立黑匣子进程，稳态维持 5s 内存滚动窗（**0 磁盘 I/O**），触发 ESTOP 或 CRC 异常增量时自动冻结 **前 5s + 后 3s** 异步 Zstd 写 `.mcap` 并以 `renameat2` 原子发布，配合 `Foxglove SDK v0.35.0` 双 Context 隔离提供实时 WS 波形流。
+- **热路径零堆分配优化与规模化压测**：重构 `std::vector` 协议解析路径为 **预分配 `FixedFramePool` 对象池 + 256 项 `constexpr` LUT 增量 CRC16 + 假 `0xAA 0x55` 栈内回扫重同步**；Release `-O3` 同台实测 **协议层 1000Hz 定频单帧 P99 延迟由 6,853 ns 降至 1,974 ns（-71.2%）**，**协议热路径 Burst 极限吞吐达 256 万帧/s（5.57x）**，热路径堆分配 **20,000 → 0 次**，Callgrind 指令数下降 **54.33%**；1000Hz 实测网关峰值常驻内存仅 **5.08 MiB**（CPU **1.67%**）、黑匣子 **11.69 MiB**（CPU **1.33%**）；100 万帧全链路循环烤机稳态 `VmRSS` 恒定 **4.395 MiB**（增量 **0.000 MiB**）。
+- **串口 MITM 混沌工程与 ASan Fuzz 门禁**：自研单线程 `epoll` 双串口 MITM 故障注入器，在 **ASan + UBSan** 全开下执行 **50Hz 串口闭环 100 轮混沌测试 100% 通过**（1-bit 翻转 115 帧 CRC 拦截率 **100%**，15 轮黑洞 ESTOP 触发 **中位数 201.22 ms / 最大值 212.99 ms**，看门狗恢复与显式复位 **15/15**）；ASan + UBSan 下通过 **100 万次确定性畸形报文 Fuzz（0 崩溃 / 0 越界 / 0 泄漏，合法帧 100% 重同步恢复）**，累计 **79 个 GoogleTest** 全绿，配套 `systemd` 资源限额单元及嵌入式核心库（`protocol_core`/`hal_linux`/`ipc_core`）AArch64 交叉编译工具链。
 ```

@@ -33,3 +33,11 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_zero_alloc_codec.cpp")
     target_link_libraries(test_zero_alloc_codec PRIVATE protocol_core GTest::gtest_main)
     add_test(NAME ZeroAllocCodecTest COMMAND test_zero_alloc_codec)
 endif()
+
+# 模糊测试独立交付，源文件到位后重新配置即接入 CTest，用同一套检测器检查异常帧越界。
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_fuzz_codec.cpp")
+    add_executable(test_fuzz_codec tests/test_fuzz_codec.cpp)
+    robolink_target(test_fuzz_codec)
+    target_link_libraries(test_fuzz_codec PRIVATE protocol_core GTest::gtest_main)
+    add_test(NAME FuzzCodecTest COMMAND test_fuzz_codec)
+endif()

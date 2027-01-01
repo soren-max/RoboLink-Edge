@@ -23,3 +23,14 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_fault_engine.cpp")
     robolink_target(test_fault_engine)
     add_test(NAME FaultEngineTest COMMAND test_fault_engine)
 endif()
+
+# 独立进程隔离网关线程的调度和常驻内存，统一继承共享内存依赖与警告、检测器配置。
+foreach(bench IN ITEMS bench_ipc_compare soak_test)
+    add_executable(${bench} ${bench}.cpp)
+    target_link_libraries(${bench} PRIVATE ipc_core Threads::Threads)
+    robolink_target(${bench})
+    # 与协议基准采用相同优化级别，保留帧指针方便在板端用 perf 定位热点。
+    target_compile_options(${bench} PRIVATE "$<$<CONFIG:Release>:-O3;-g;-fno-omit-frame-pointer>")
+endforeach()
+# 烤机直接走生产协议库，避免复制一份编解码实现导致测试和真实路径偏离。
+target_link_libraries(soak_test PRIVATE protocol_core)
