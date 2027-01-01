@@ -66,3 +66,14 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# RoboLink-Edge Pro build, profiling & runtime artifacts
+build_*/
+_deps/
+callgrind.out.*
+perf.data*
+gmon.out
+*.mcap
+blackbox_out/
+__pycache__/
+*.pyc
