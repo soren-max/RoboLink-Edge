@@ -1,0 +1,41 @@
+[Unit]
+Description=RoboLink 黑匣子遥测记录器
+# Wants 拉起网关，After 只保证启动顺序，共享内存就绪仍需在进程内等待。
+Wants=robolink-gateway.service
+After=robolink-gateway.service
+# 网关重启时重新映射共享内存，避免继续读取已被替换的旧对象。
+PartOf=robolink-gateway.service
+StartLimitIntervalSec=30
+StartLimitBurst=10
+
+[Service]
+# 与网关使用相同的非特权用户以访问共享内存，记录器无需串口组权限。
+Type=simple
+User=robolink
+Group=robolink
+# 由 systemd 创建持久目录并设置属主，重启后仍能读取事故记录。
+StateDirectory=robolink-blackbox
+WorkingDirectory=/var/lib/robolink-blackbox
+ExecStart=/usr/local/bin/blackbox_recorder --shm /robolink_telemetry --wait-shm-ms 5000 --out-dir /var/lib/robolink-blackbox
+# 给记录器时间关闭 MCAP 文件，降低尾部索引丢失的风险。
+KillSignal=SIGTERM
+TimeoutStopSec=15
+Restart=always
+RestartSec=1
+# 限制记录线程抢占控制任务的资源，板端应结合峰值采样率核对预算。
+MemoryMax=128M
+CPUQuota=50%
+# 禁止提权和写入系统目录，保留共享内存读写权限以便推进消费游标。
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/dev/shm
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
+# 诊断日志进入 journal，遥测数据单独落盘。
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+# 启用后随无桌面的多用户系统启动。
+WantedBy=multi-user.target

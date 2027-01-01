@@ -1,0 +1,38 @@
+[Unit]
+Description=RoboLink 串口控制网关
+# 串口热插拔由网关处理，允许设备晚于服务就绪。持续失败时限制重启频率。
+StartLimitIntervalSec=30
+StartLimitBurst=10
+
+[Service]
+# 前台事件循环由 systemd 跟踪。预建 robolink 用户和同名组，串口访问通过 dialout 授权。
+Type=simple
+User=robolink
+Group=robolink
+SupplementaryGroups=dialout
+# 状态目录供本地日志写入。按板卡接线替换串口路径，两个服务必须使用同一共享内存名。
+StateDirectory=robolink-gateway
+WorkingDirectory=/var/lib/robolink-gateway
+ExecStart=/usr/local/bin/gateway_daemon /dev/ttyUSB0 --port 18080 --shm /robolink_telemetry
+# 先让信号处理器通知主循环退出，避免直接强杀跳过共享内存清理。
+KillSignal=SIGTERM
+TimeoutStopSec=10
+Restart=always
+RestartSec=1
+# cgroup 限制常驻服务的内存与 CPU 时间，50% 相当于半个逻辑核的时间预算。
+MemoryMax=128M
+CPUQuota=50%
+# 禁止通过执行其他程序提权，系统目录只读，保留串口及共享内存访问。
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/dev/shm
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
+# 日志统一交给 journal，便于按启动批次排查串口断连。
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+# 无图形界面的嵌入式 Linux 通常进入多用户目标。
+WantedBy=multi-user.target
