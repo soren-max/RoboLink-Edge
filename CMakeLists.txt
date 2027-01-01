@@ -35,6 +35,8 @@ FetchContent_MakeAvailable(libhv)
 
 # 串口模拟器只依赖协议与硬件抽象，网关额外使用共享内存和网络控制面。
 add_subdirectory(src/protocol_core)
+# 基准只链接协议库，方便在 Linux 上单独采集两条路径的性能数据。
+add_subdirectory(src/fault_and_bench)
 add_subdirectory(src/ipc_core)
 add_subdirectory(src/hal_linux)
 add_subdirectory(src/gateway_service)

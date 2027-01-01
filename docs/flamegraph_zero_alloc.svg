@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1366" viewBox="0 0 1200 1366">
+<rect width="100%" height="100%" fill="#101e30"/>
+<g font-family="monospace" fill="#f1f6fa" font-size="15">
+<text x="24" y="35" font-size="23">zero_alloc   /   Total Ir 158,816,843</text>
+<text x="24" y="65">CALLEE above CALLER   |   Bar width = inclusive Ir / total Ir   |   Edges overlap</text>
+<text x="860" y="122">Calls          Inclusive Ir      Share</text>
+<text x="24" y="94" fill="#ffce91">Calls on edges with at least 40,000 calls   |   operator new: 0   /   malloc: 0   /   std::vector: 0</text>
+<g><title>main → (anonymous namespace)::measure&lt;true&gt;((anonymous namespace)::Options const&amp;, bool)::{lambda(unsigned int)#1}::operator()(unsigned int) const</title>
+<rect x="24" y="134" width="765.5769105043852" height="25" fill="#bc4924"/>
+<text x="32" y="152">measure</text>
+<rect x="24" y="160" width="765.5769105043852" height="25" fill="#245575"/>
+<text x="32" y="178">main</text>
+<text x="934" y="166" text-anchor="end">40,200</text>
+<text x="1090" y="166" text-anchor="end">150,106,800</text>
+<text x="1180" y="166" text-anchor="end">94.516%</text>
+</g>
+<g><title>(anonymous namespace)::measure&lt;true&gt;((anonymous namespace)::Options const&amp;, bool)::{lambda(unsigned int)#1}::operator()(unsigned int) const → protocol_core::ZeroAllocFrameParser::consume(unsigned char, bool)</title>
+<rect x="24" y="198" width="353.87941819243946" height="25" fill="#bc4924"/>
+<text x="32" y="216">ZeroAllocFrameParser::consume</text>
+<rect x="24" y="224" width="353.87941819243946" height="25" fill="#245575"/>
+<text x="32" y="242">measure</text>
+<text x="934" y="230" text-anchor="end">2,894,400</text>
+<text x="1090" y="230" text-anchor="end">69,385,200</text>
+<text x="1180" y="230" text-anchor="end">43.689%</text>
+</g>
+<g><title>(anonymous namespace)::measure&lt;true&gt;((anonymous namespace)::Options const&amp;, bool)::{lambda(unsigned int)#1}::operator()(unsigned int) const → protocol_core::encode_frame_into(protocol_core::StaticFrame const&amp;, unsigned char*, unsigned long)</title>
+<rect x="24" y="262" width="123.63226487256142" height="25" fill="#bc4924"/>
+<text x="32" y="280">encode_frame_into</text>
+<rect x="24" y="288" width="123.63226487256142" height="25" fill="#245575"/>
+<text x="32" y="306">measure</text>
+<text x="934" y="294" text-anchor="end">40,200</text>
+<text x="1090" y="294" text-anchor="end">24,240,600</text>
+<text x="1180" y="294" text-anchor="end">15.263%</text>
+</g>
+<g><title>main → 0x0000000004003500</title>
+<rect x="24" y="326" width="5.304355911419294" height="25" fill="#bc4924"/>
+<text x="32" y="344">0x0000000004003500</text>
+<rect x="24" y="352" width="5.304355911419294" height="25" fill="#245575"/>
+<text x="32" y="370">main</text>
+<text x="934" y="358" text-anchor="end">80,002</text>
+<text x="1090" y="358" text-anchor="end">1,040,026</text>
+<text x="1180" y="358" text-anchor="end">0.655%</text>
+</g>
+<g><title>(anonymous namespace)::measure&lt;true&gt;((anonymous namespace)::Options const&amp;, bool)::{lambda(unsigned int)#1}::operator()(unsigned int) const → protocol_core::FixedFramePool::acquire()</title>
+<rect x="24" y="390" width="5.125715790736377" height="25" fill="#bc4924"/>
+<text x="32" y="408">FixedFramePool::acquire</text>
+<rect x="24" y="416" width="5.125715790736377" height="25" fill="#245575"/>
+<text x="32" y="434">measure</text>
+<text x="934" y="422" text-anchor="end">40,200</text>
+<text x="1090" y="422" text-anchor="end">1,005,000</text>
+<text x="1180" y="422" text-anchor="end">0.633%</text>
+</g>
+<g><title>(anonymous namespace)::measure&lt;true&gt;((anonymous namespace)::Options const&amp;, bool)::{lambda(unsigned int)#1}::operator()(unsigned int) const → protocol_core::PooledFrame::reset()</title>
+<rect x="24" y="454" width="4.9206871591069214" height="25" fill="#bc4924"/>
+<text x="32" y="472">PooledFrame::reset</text>
+<rect x="24" y="480" width="4.9206871591069214" height="25" fill="#245575"/>
+<text x="32" y="498">measure</text>
+<text x="934" y="486" text-anchor="end">80,400</text>
+<text x="1090" y="486" text-anchor="end">964,800</text>
+<text x="1180" y="486" text-anchor="end">0.607%</text>
+</g>
+<g><title>0x0000000004003500 → clock_gettime@@GLIBC_2.17</title>
+<rect x="24" y="518" width="4.488301155816326" height="25" fill="#bc4924"/>
+<text x="32" y="536">clock_gettime@@GLIBC_2.17</text>
+<rect x="24" y="544" width="4.488301155816326" height="25" fill="#245575"/>
+<text x="32" y="562">0x0000000004003500</text>
+<text x="934" y="550" text-anchor="end">80,002</text>
+<text x="1090" y="550" text-anchor="end">880,022</text>
+<text x="1180" y="550" text-anchor="end">0.554%</text>
+</g>
+<g><title>(anonymous namespace)::measure&lt;true&gt;((anonymous namespace)::Options const&amp;, bool)::{lambda(unsigned int)#1}::operator()(unsigned int) const → 0x0000000004003450</title>
+<rect x="24" y="582" width="3.8955440009596467" height="25" fill="#bc4924"/>
+<text x="32" y="600">0x0000000004003450</text>
+<rect x="24" y="608" width="3.8955440009596467" height="25" fill="#245575"/>
+<text x="32" y="626">measure</text>
+<text x="934" y="614" text-anchor="end">40,200</text>
+<text x="1090" y="614" text-anchor="end">763,800</text>
+<text x="1180" y="614" text-anchor="end">0.481%</text>
+</g>
+<g><title>0x0000000004003450 → __memcmp_avx2_movbe</title>
+<rect x="24" y="646" width="3.487368716931365" height="25" fill="#bc4924"/>
+<text x="32" y="664">__memcmp_avx2_movbe</text>
+<rect x="24" y="672" width="3.487368716931365" height="25" fill="#245575"/>
+<text x="32" y="690">0x0000000004003450</text>
+<text x="934" y="678" text-anchor="end">40,218</text>
+<text x="1090" y="678" text-anchor="end">683,769</text>
+<text x="1180" y="678" text-anchor="end">0.431%</text>
+</g>
+<g><title>(anonymous namespace)::measure&lt;true&gt;((anonymous namespace)::Options const&amp;, bool)::{lambda(unsigned int)#1}::operator()(unsigned int) const → protocol_core::PooledFrame::operator=(protocol_core::PooledFrame&amp;&amp;)</title>
+<rect x="24" y="710" width="3.2804581060712814" height="25" fill="#bc4924"/>
+<text x="32" y="728">PooledFrame::operator=</text>
+<rect x="24" y="736" width="3.2804581060712814" height="25" fill="#245575"/>
+<text x="32" y="754">measure</text>
+<text x="934" y="742" text-anchor="end">40,200</text>
+<text x="1090" y="742" text-anchor="end">643,200</text>
+<text x="1180" y="742" text-anchor="end">0.405%</text>
+</g>
+<g><title>protocol_core::FixedFramePool::FixedFramePool(unsigned long) → std::vector&lt;protocol_core::StaticFrame, std::allocator&lt;protocol_core::StaticFrame&gt; &gt;::_M_default_append(unsigned long)</title>
+<rect x="24" y="774" width="0.08616302743154264" height="25" fill="#bc4924"/>
+<text x="32" y="792">std::vector::_M_default_append</text>
+<rect x="24" y="800" width="0.08616302743154264" height="25" fill="#245575"/>
+<text x="32" y="818">FixedFramePool::FixedFramePool</text>
+<text x="934" y="806" text-anchor="end">1</text>
+<text x="1090" y="806" text-anchor="end">16,894</text>
+<text x="1180" y="806" text-anchor="end">0.011%</text>
+</g>
+<g><title>0x00000000040035e0 → malloc</title>
+<rect x="24" y="838" width="0.008573460939530198" height="25" fill="#bc4924"/>
+<text x="32" y="856">malloc</text>
+<rect x="24" y="864" width="0.008573460939530198" height="25" fill="#245575"/>
+<text x="32" y="882">0x00000000040035e0</text>
+<text x="934" y="870" text-anchor="end">7</text>
+<text x="1090" y="870" text-anchor="end">1,681</text>
+<text x="1180" y="870" text-anchor="end">0.001%</text>
+</g>
+<g><title>main → void std::vector&lt;(anonymous namespace)::Result, std::allocator&lt;(anonymous namespace)::Result&gt; &gt;::_M_realloc_append&lt;(anonymous namespace)::Result&gt;((anonymous namespace)::Result&amp;&amp;)</title>
+<rect x="24" y="902" width="0.0026776127265040776" height="25" fill="#bc4924"/>
+<text x="32" y="920">void std::vector::_M_realloc_append</text>
+<rect x="24" y="928" width="0.0026776127265040776" height="25" fill="#245575"/>
+<text x="32" y="946">main</text>
+<text x="934" y="934" text-anchor="end">1</text>
+<text x="1090" y="934" text-anchor="end">525</text>
+<text x="1180" y="934" text-anchor="end">0.000%</text>
+</g>
+<g><title>0x0000000004b773e0 → malloc</title>
+<rect x="24" y="966" width="0.0025603077880096132" height="25" fill="#bc4924"/>
+<text x="32" y="984">malloc</text>
+<rect x="24" y="992" width="0.0025603077880096132" height="25" fill="#245575"/>
+<text x="32" y="1010">0x0000000004b773e0</text>
+<text x="934" y="998" text-anchor="end">3</text>
+<text x="1090" y="998" text-anchor="end">502</text>
+<text x="1180" y="998" text-anchor="end">0.000%</text>
+</g>
+<g><title>0x0000000004928390 → operator new[](unsigned long)</title>
+<rect x="24" y="1030" width="0.002422601990646546" height="25" fill="#bc4924"/>
+<text x="32" y="1048">operator new[]</text>
+<rect x="24" y="1056" width="0.002422601990646546" height="25" fill="#245575"/>
+<text x="32" y="1074">0x0000000004928390</text>
+<text x="934" y="1062" text-anchor="end">2</text>
+<text x="1090" y="1062" text-anchor="end">475</text>
+<text x="1180" y="1062" text-anchor="end">0.000%</text>
+</g>
+<g><title>0x0000000004929320 → malloc</title>
+<rect x="24" y="1094" width="0.0018513779423256762" height="25" fill="#bc4924"/>
+<text x="32" y="1112">malloc</text>
+<rect x="24" y="1120" width="0.0018513779423256762" height="25" fill="#245575"/>
+<text x="32" y="1138">0x0000000004929320</text>
+<text x="934" y="1126" text-anchor="end">1</text>
+<text x="1090" y="1126" text-anchor="end">363</text>
+<text x="1180" y="1126" text-anchor="end">0.000%</text>
+</g>
+<g><title>protocol_core::FixedFramePool::FixedFramePool(unsigned long) → std::vector&lt;unsigned int, std::allocator&lt;unsigned int&gt; &gt;::_M_default_append(unsigned long)</title>
+<rect x="24" y="1158" width="0.0014433607649536266" height="25" fill="#bc4924"/>
+<text x="32" y="1176">std::vector::_M_default_append</text>
+<rect x="24" y="1184" width="0.0014433607649536266" height="25" fill="#245575"/>
+<text x="32" y="1202">FixedFramePool::FixedFramePool</text>
+<text x="934" y="1190" text-anchor="end">1</text>
+<text x="1090" y="1190" text-anchor="end">283</text>
+<text x="1180" y="1190" text-anchor="end">0.000%</text>
+</g>
+<g><title>std::vector&lt;unsigned int, std::allocator&lt;unsigned int&gt; &gt;::_M_default_append(unsigned long) → operator new(unsigned long)</title>
+<rect x="24" y="1222" width="0.0009231388638042628" height="25" fill="#bc4924"/>
+<text x="32" y="1240">operator new</text>
+<rect x="24" y="1248" width="0.0009231388638042628" height="25" fill="#245575"/>
+<text x="32" y="1266">std::vector::_M_default_append</text>
+<text x="934" y="1254" text-anchor="end">1</text>
+<text x="1090" y="1254" text-anchor="end">181</text>
+<text x="1180" y="1254" text-anchor="end">0.000%</text>
+</g>
+<g><title>0x0000000004928db0 → operator new(unsigned long)</title>
+<rect x="24" y="1286" width="0.0009231388638042628" height="25" fill="#bc4924"/>
+<text x="32" y="1304">operator new</text>
+<rect x="24" y="1312" width="0.0009231388638042628" height="25" fill="#245575"/>
+<text x="32" y="1330">0x0000000004928db0</text>
+<text x="934" y="1318" text-anchor="end">1</text>
+<text x="1090" y="1318" text-anchor="end">181</text>
+<text x="1180" y="1318" text-anchor="end">0.000%</text>
+</g>
+</g></svg>
